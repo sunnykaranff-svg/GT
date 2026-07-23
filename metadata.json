@@ -1,0 +1,6 @@
+{
+  "name": "GT AI Voice Assistant",
+  "description": "Real-time voice-to-voice AI assistant with a sassy, witty persona powered by Gemini Live API",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
