@@ -13,6 +13,9 @@ import { SettingsModal } from './components/SettingsModal';
 import { GTCommandsPanel } from './components/GTCommandsPanel';
 import { QuickReplyChips } from './components/QuickReplyChips';
 import { AlertTriangle, X, Terminal, Cpu } from 'lucide-react';
+import { User, onAuthStateChanged } from 'firebase/auth';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { auth, db, handleFirestoreError, OperationType, testFirestoreConnection } from './lib/firebase';
 
 export default function App() {
   const [sessionState, setSessionState] = useState<SessionState>('disconnected');
@@ -25,6 +28,7 @@ export default function App() {
   const [expression, setExpression] = useState<ExpressionType>('normal');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isBooting, setIsBooting] = useState<boolean>(true);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
 
   const [toolCalls, setToolCalls] = useState<ToolCallData[]>([]);
   const [transcripts, setTranscripts] = useState<TranscriptItem[]>([]);
@@ -41,6 +45,44 @@ export default function App() {
   const sessionRef = useRef<LiveSession | null>(null);
   const themeConfig = AURA_THEMES[settings.theme] || AURA_THEMES['cyberpunk-pink'];
 
+  // Firebase Auth and Firestore Connection Setup
+  useEffect(() => {
+    testFirestoreConnection();
+
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setCurrentUser(user);
+      if (user) {
+        try {
+          const userDocRef = doc(db, 'users', user.uid);
+          const userDocSnap = await getDoc(userDocRef);
+          if (userDocSnap.exists()) {
+            const data = userDocSnap.data();
+            setSettings((prev) => ({
+              ...prev,
+              theme: data.theme || prev.theme,
+              voice: data.voice || prev.voice,
+              enableSubtitles: data.enableSubtitles ?? prev.enableSubtitles,
+            }));
+          } else {
+            // Initialize user profile in Firestore
+            await setDoc(userDocRef, {
+              userId: user.uid,
+              displayName: user.displayName || 'GT User',
+              theme: settings.theme,
+              voice: settings.voice,
+              enableSubtitles: settings.enableSubtitles,
+              updatedAt: new Date().toISOString(),
+            });
+          }
+        } catch (err) {
+          handleFirestoreError(err, OperationType.GET, `users/${user.uid}`);
+        }
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
   // Boot startup animation sequence
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -53,6 +95,44 @@ export default function App() {
   useEffect(() => {
     sfx.setEnabled(settings.enableSoundEffects);
   }, [settings.enableSoundEffects]);
+
+  // Save updated settings to Firestore if logged in
+  const saveUserSettingsToFirestore = async (newSettings: UserSettings, user: User | null) => {
+    if (!user) return;
+    try {
+      const userDocRef = doc(db, 'users', user.uid);
+      await setDoc(
+        userDocRef,
+        {
+          userId: user.uid,
+          theme: newSettings.theme,
+          voice: newSettings.voice,
+          enableSubtitles: newSettings.enableSubtitles,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}`);
+    }
+  };
+
+  // Record session transcript item to Firestore
+  const logTranscriptToFirestore = async (item: TranscriptItem, user: User | null) => {
+    if (!user) return;
+    try {
+      const logDocRef = doc(db, 'users', user.uid, 'session_logs', item.id);
+      await setDoc(logDocRef, {
+        logId: item.id,
+        userId: user.uid,
+        speaker: item.sender === 'user' ? 'user' : 'assistant',
+        text: item.text,
+        timestamp: new Date(item.timestamp).toISOString(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `users/${user.uid}/session_logs/${item.id}`);
+    }
+  };
 
   // Initialize or Update LiveSession when settings change
   useEffect(() => {
@@ -69,6 +149,7 @@ export default function App() {
         },
         onTranscript: (item) => {
           setTranscripts((prev) => [...prev, item]);
+          logTranscriptToFirestore(item, auth.currentUser);
         },
         onExpressionTrigger: (expr) => {
           sfx.playSparkle();
@@ -137,9 +218,12 @@ export default function App() {
   };
 
   const handleUpdateSettings = (newSettings: Partial<UserSettings>) => {
-
     sfx.playClick();
-    setSettings((prev) => ({ ...prev, ...newSettings }));
+    setSettings((prev) => {
+      const updated = { ...prev, ...newSettings };
+      saveUserSettingsToFirestore(updated, auth.currentUser);
+      return updated;
+    });
   };
 
   return (
@@ -193,6 +277,7 @@ export default function App() {
           sfx.playClick();
           setShowCommandsPanel(true);
         }}
+        user={currentUser}
       />
 
       {/* Error Toast Banner */}

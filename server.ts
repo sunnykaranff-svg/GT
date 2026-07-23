@@ -35,12 +35,12 @@ wss.on("connection", (clientWs: WebSocket) => {
     isConnecting = true;
 
     try {
-      const apiKey = process.env.GEMINI_API_KEY;
+      const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
       if (!apiKey) {
         clientWs.send(
           JSON.stringify({
             type: "error",
-            message: "GEMINI_API_KEY environment variable is missing on server.",
+            message: "GEMINI_API_KEY / VITE_GEMINI_API_KEY environment variable is missing on server.",
           })
         );
         isConnecting = false;
@@ -134,10 +134,11 @@ Keep ALL spoken voice responses ultra-fast, direct, and under 1-2 brief sentence
         },
       ];
 
+      const liveModel = process.env.GEMINI_LIVE_MODEL || "gemini-2.0-flash-exp";
 
       // Connect to Gemini Live Session
       session = await ai.live.connect({
-        model: "gemini-3.1-flash-live-preview",
+        model: liveModel,
         config: {
           responseModalities: [Modality.AUDIO],
           speechConfig: {
@@ -189,11 +190,35 @@ Keep ALL spoken voice responses ultra-fast, direct, and under 1-2 brief sentence
               );
             }
           },
+          onclose: (event) => {
+            console.log("Gemini Live upstream connection closed", event);
+          },
+          onerror: (error) => {
+            console.error("Gemini Live upstream error:", error);
+            if (clientWs.readyState === WebSocket.OPEN) {
+              clientWs.send(
+                JSON.stringify({
+                  type: "error",
+                  message: `Gemini Live session error: ${error.message || error}`,
+                })
+              );
+            }
+          },
         },
       });
 
-      console.log("Gemini Live Session connected successfully for GT30");
+      console.log(`Gemini Live Session connected successfully for GT30 using model: ${liveModel}`);
       isConnecting = false;
+
+      if (clientWs.readyState === WebSocket.OPEN) {
+        clientWs.send(
+          JSON.stringify({
+            type: "connected",
+            model: liveModel,
+            voice: currentVoice,
+          })
+        );
+      }
     } catch (err: any) {
       console.error("Error connecting to Gemini Live:", err);
       if (clientWs.readyState === WebSocket.OPEN) {

@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "User preferences and settings for GT30 AI Assistant",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Unique user auth UID" },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "theme": { "type": "string", "maxLength": 50 },
+        "voice": { "type": "string", "maxLength": 50 },
+        "enableSubtitles": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "theme", "voice"]
+    },
+    "SessionLog": {
+      "title": "Session Log",
+      "description": "Log of transcripts and interactions from AI voice sessions",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "speaker": { "type": "string", "enum": ["user", "assistant", "system"] },
+        "text": { "type": "string", "maxLength": 2000 },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["logId", "userId", "speaker", "text"]
+    },
+    "QuickShortcut": {
+      "title": "Quick Voice Shortcut",
+      "description": "Custom prompt or action shortcut created by the user",
+      "type": "object",
+      "properties": {
+        "shortcutId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "label": { "type": "string", "maxLength": 60 },
+        "promptText": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shortcutId", "userId", "label", "promptText"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document storing theme, voice, and user settings"
+    },
+    "/users/{userId}/session_logs/{logId}": {
+      "schema": { "$ref": "#/entities/SessionLog" },
+      "description": "Subcollection storing real-time transcripts and conversation logs"
+    },
+    "/users/{userId}/shortcuts/{shortcutId}": {
+      "schema": { "$ref": "#/entities/QuickShortcut" },
+      "description": "Subcollection storing custom quick reply voice prompts for the user"
+    }
+  }
+}

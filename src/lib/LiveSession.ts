@@ -172,7 +172,12 @@ export class LiveSession {
         }
         break;
 
+      case 'connected':
+        this.setState('idle');
+        break;
+
       case 'error':
+        this.setState('error');
         this.callbacks.onError(msg.message || 'Gemini Live error encountered.');
         break;
 

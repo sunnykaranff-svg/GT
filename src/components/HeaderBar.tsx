@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { AuraTheme, UserSettings } from '../types';
 import { AURA_THEMES } from '../lib/themes';
-import { Settings, Sparkles, Palette, Volume2, Cpu, Wifi, Battery, Clock, Terminal } from 'lucide-react';
+import { Settings, Sparkles, Palette, Volume2, Cpu, Wifi, Battery, Clock, Terminal, LogIn, LogOut, User as UserIcon } from 'lucide-react';
+import { User } from 'firebase/auth';
+import { loginWithGoogle, logoutUser } from '../lib/firebase';
 
 interface HeaderBarProps {
   settings: UserSettings;
   onUpdateSettings: (newSettings: Partial<UserSettings>) => void;
   onOpenSettings: () => void;
   onOpenCommands?: () => void;
+  user?: User | null;
 }
 
 export const HeaderBar: React.FC<HeaderBarProps> = ({
@@ -15,8 +18,10 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   onUpdateSettings,
   onOpenSettings,
   onOpenCommands,
+  user,
 }) => {
   const [showThemePicker, setShowThemePicker] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
   const [timeStr, setTimeStr] = useState('');
   const [ping, setPing] = useState(12);
   const [cpu, setCpu] = useState(14);
@@ -164,6 +169,62 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         >
           <Settings className="w-4 h-4" />
         </button>
+
+        {/* Firebase Google Auth Button */}
+        {user ? (
+          <div className="relative">
+            <button
+              onClick={() => setShowUserMenu(!showUserMenu)}
+              className="flex items-center space-x-1.5 p-1 sm:px-2 py-1 rounded-xl bg-emerald-950/40 border border-emerald-600/50 text-emerald-300 hover:text-white transition text-xs font-mono"
+              title={user.displayName || user.email || 'User Account'}
+            >
+              {user.photoURL ? (
+                <img
+                  src={user.photoURL}
+                  alt={user.displayName || 'User'}
+                  className="w-5 h-5 rounded-full object-cover border border-emerald-400"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <UserIcon className="w-4 h-4 text-emerald-400" />
+              )}
+              <span className="hidden xl:inline max-w-[80px] truncate">
+                {user.displayName?.split(' ')[0] || 'Account'}
+              </span>
+            </button>
+
+            {showUserMenu && (
+              <div className="absolute right-0 mt-2 w-52 py-2 bg-black/95 border border-zinc-800 rounded-xl shadow-2xl backdrop-blur-2xl z-50">
+                <div className="px-3 py-1.5 text-xs font-mono border-b border-zinc-800 mb-1">
+                  <p className="text-white font-bold truncate">{user.displayName || 'GT User'}</p>
+                  <p className="text-[10px] text-zinc-400 truncate">{user.email}</p>
+                  <span className="inline-block mt-1 text-[9px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 font-mono">
+                    Cloud Firestore Synced
+                  </span>
+                </div>
+                <button
+                  onClick={() => {
+                    logoutUser();
+                    setShowUserMenu(false);
+                  }}
+                  className="w-full flex items-center space-x-2 px-3 py-2 text-xs text-rose-400 hover:bg-rose-950/40 transition font-mono"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <button
+            onClick={() => loginWithGoogle()}
+            className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-cyan-950/50 border border-cyan-600/50 text-cyan-300 hover:text-white hover:bg-cyan-900/60 transition text-xs font-mono font-bold shadow-sm"
+            title="Sync Settings & Session Logs with Google"
+          >
+            <LogIn className="w-3.5 h-3.5 text-cyan-400" />
+            <span className="hidden sm:inline">Sign In</span>
+          </button>
+        )}
       </div>
     </header>
   );
