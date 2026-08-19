@@ -35,6 +35,10 @@ export class AudioStreamer {
     this.onMicVolumeCallback = onVolume || null;
 
     try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Microphone access is not supported by this browser or security context.');
+      }
+
       this.mediaStream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
@@ -75,9 +79,16 @@ export class AudioStreamer {
       this.scriptProcessor.connect(this.inputAudioCtx.destination);
 
       this.startVolumeMonitoring();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to start microphone:', err);
-      throw err;
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError' || (err.message && err.message.includes('Permission denied'))) {
+        throw new Error('Microphone permission was denied. Please allow microphone access in your browser or app settings and try again.');
+      } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+        throw new Error('No microphone device found on your device.');
+      } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+        throw new Error('Microphone is in use by another app or process.');
+      }
+      throw new Error(err.message || 'Failed to start microphone.');
     }
   }
 

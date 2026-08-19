@@ -17,7 +17,8 @@ import {
   Cpu,
   Check,
   ChevronUp,
-  HelpCircle
+  HelpCircle,
+  Trash2
 } from 'lucide-react';
 
 interface CommandItem {
@@ -35,6 +36,7 @@ interface GTCommandsPanelProps {
   theme: AuraTheme;
   isConnected: boolean;
   onSendCommand?: (commandText: string) => void;
+  onClearSession?: () => void;
 }
 
 const SUPPORTED_COMMANDS: CommandItem[] = [
@@ -101,6 +103,7 @@ export const GTCommandsPanel: React.FC<GTCommandsPanelProps> = ({
   theme,
   isConnected,
   onSendCommand,
+  onClearSession,
 }) => {
   const [activeCategory, setActiveCategory] = useState<'all' | 'system' | 'web' | 'sassy'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -311,17 +314,32 @@ export const GTCommandsPanel: React.FC<GTCommandsPanelProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="p-3 sm:px-6 bg-black/80 border-t border-zinc-800/80 flex items-center justify-between text-[11px] font-mono text-zinc-400">
-              <span className="flex items-center space-x-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>GT Voice Recognition Engine Active</span>
+            <div className="p-3 sm:px-6 bg-black/80 border-t border-zinc-800/80 flex items-center justify-between text-[11px] font-mono text-zinc-400 gap-2">
+              <span className="flex items-center space-x-1.5 truncate">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                <span className="truncate">GT Voice Recognition Engine Active</span>
               </span>
-              <button
-                onClick={onClose}
-                className="px-3 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-white font-bold hover:bg-zinc-800 transition"
-              >
-                Close HUD
-              </button>
+              <div className="flex items-center space-x-2 shrink-0">
+                {onClearSession && (
+                  <button
+                    onClick={() => {
+                      onClearSession();
+                      onClose();
+                    }}
+                    className="px-3 py-1 rounded-lg bg-red-950/80 border border-red-800/80 text-red-200 font-bold hover:bg-red-900 transition flex items-center space-x-1.5"
+                    title="Disconnect session and clear all transcripts"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Clear Session</span>
+                  </button>
+                )}
+                <button
+                  onClick={onClose}
+                  className="px-3 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-white font-bold hover:bg-zinc-800 transition"
+                >
+                  Close HUD
+                </button>
+              </div>
             </div>
           </motion.div>
         </div>

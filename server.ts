@@ -8,10 +8,22 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+// Global process error safety handlers
+process.on("unhandledRejection", (reason, promise) => {
+  console.warn("Unhandled Rejection at:", promise, "reason:", reason);
+});
+process.on("uncaughtException", (err) => {
+  console.error("Uncaught Exception thrown:", err);
+});
+
 const PORT = 3000;
 const app = express();
 const server = createServer(app);
 const wss = new WebSocketServer({ noServer: true });
+
+wss.on("error", (err) => {
+  console.warn("WebSocketServer error:", err);
+});
 
 app.use(express.json());
 
@@ -21,7 +33,7 @@ app.get("/api/health", (req, res) => {
 });
 
 /**
- * Handle WebSocket connections for Gemini 3.1 Flash Live session
+ * Handle WebSocket connections for Gemini Live session
  */
 wss.on("connection", (clientWs: WebSocket) => {
   console.log("Client connected to GT30 Live WebSocket");
@@ -30,19 +42,52 @@ wss.on("connection", (clientWs: WebSocket) => {
   let currentVoice = "Kore";
   let isConnecting = false;
 
+  // Safe send helper with callback and readyState check
+  const safeSend = (payload: any) => {
+    if (clientWs.readyState === WebSocket.OPEN) {
+      try {
+        const data = typeof payload === "string" ? payload : JSON.stringify(payload);
+        clientWs.send(data, (err) => {
+          if (err) {
+            console.warn("Client WS send callback error:", err);
+          }
+        });
+      } catch (err) {
+        console.warn("Client WS send exception:", err);
+      }
+    }
+  };
+
+  const safeCloseSession = () => {
+    if (session) {
+      try {
+        session.close();
+      } catch (e) {
+        console.warn("Error closing Gemini live session:", e);
+      }
+      session = null;
+    }
+  };
+
+  clientWs.on("error", (err) => {
+    console.warn("GT30 Client WebSocket socket error:", err);
+    safeCloseSession();
+  });
+
   const initGeminiLiveSession = async (userSettings: any = {}) => {
     if (isConnecting) return;
     isConnecting = true;
 
+    // Clean up any existing session
+    safeCloseSession();
+
     try {
       const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
       if (!apiKey) {
-        clientWs.send(
-          JSON.stringify({
-            type: "error",
-            message: "GEMINI_API_KEY / VITE_GEMINI_API_KEY environment variable is missing on server.",
-          })
-        );
+        safeSend({
+          type: "error",
+          message: "GEMINI_API_KEY / VITE_GEMINI_API_KEY environment variable is missing on server.",
+        });
         isConnecting = false;
         return;
       }
@@ -134,7 +179,7 @@ Keep ALL spoken voice responses ultra-fast, direct, and under 1-2 brief sentence
         },
       ];
 
-      const liveModel = process.env.GEMINI_LIVE_MODEL || "gemini-2.0-flash-exp";
+      const liveModel = process.env.GEMINI_LIVE_MODEL || "gemini-3.1-flash-live-preview";
 
       // Connect to Gemini Live Session
       session = await ai.live.connect({
@@ -153,56 +198,53 @@ Keep ALL spoken voice responses ultra-fast, direct, and under 1-2 brief sentence
           onmessage: (message: LiveServerMessage) => {
             // 1. Audio Output from model
             const audioData = message.serverContent?.modelTurn?.parts?.[0]?.inlineData?.data;
-            if (audioData && clientWs.readyState === WebSocket.OPEN) {
-              clientWs.send(JSON.stringify({ type: "audio", data: audioData }));
+            if (audioData) {
+              safeSend({ type: "audio", data: audioData });
             }
 
             // 2. Interruption signal
-            if (message.serverContent?.interrupted && clientWs.readyState === WebSocket.OPEN) {
-              clientWs.send(JSON.stringify({ type: "interrupted" }));
+            if (message.serverContent?.interrupted) {
+              safeSend({ type: "interrupted" });
             }
 
             // 3. Turn complete
-            if (message.serverContent?.turnComplete && clientWs.readyState === WebSocket.OPEN) {
-              clientWs.send(JSON.stringify({ type: "turnComplete" }));
+            if (message.serverContent?.turnComplete) {
+              safeSend({ type: "turnComplete" });
             }
 
             // 4. Output Audio Transcription (GT30 spoken text)
             const outputText = (message.serverContent as any)?.outputAudioTranscription?.text;
-            if (outputText && clientWs.readyState === WebSocket.OPEN) {
-              clientWs.send(JSON.stringify({ type: "transcript", sender: "gt30", text: outputText }));
+            if (outputText) {
+              safeSend({ type: "transcript", sender: "gt30", text: outputText });
             }
 
             // 5. Input Audio Transcription (User spoken text)
             const inputText = (message.serverContent as any)?.inputAudioTranscription?.text;
-            if (inputText && clientWs.readyState === WebSocket.OPEN) {
-              clientWs.send(JSON.stringify({ type: "transcript", sender: "user", text: inputText }));
+            if (inputText) {
+              safeSend({ type: "transcript", sender: "user", text: inputText });
             }
 
             // 6. Tool Calls (Function Calling)
             const toolCall = message.toolCall;
-            if (toolCall && toolCall.functionCalls && clientWs.readyState === WebSocket.OPEN) {
-              clientWs.send(
-                JSON.stringify({
-                  type: "toolCall",
-                  functionCalls: toolCall.functionCalls,
-                })
-              );
+            if (toolCall && toolCall.functionCalls) {
+              safeSend({
+                type: "toolCall",
+                functionCalls: toolCall.functionCalls,
+              });
             }
           },
           onclose: (event) => {
             console.log("Gemini Live upstream connection closed", event);
+            session = null;
+            safeSend({ type: "disconnected" });
           },
-          onerror: (error) => {
+          onerror: (error: any) => {
             console.error("Gemini Live upstream error:", error);
-            if (clientWs.readyState === WebSocket.OPEN) {
-              clientWs.send(
-                JSON.stringify({
-                  type: "error",
-                  message: `Gemini Live session error: ${error.message || error}`,
-                })
-              );
-            }
+            session = null;
+            safeSend({
+              type: "error",
+              message: `Gemini Live session error: ${error?.message || error || "Upstream connection error"}`,
+            });
           },
         },
       });
@@ -210,25 +252,17 @@ Keep ALL spoken voice responses ultra-fast, direct, and under 1-2 brief sentence
       console.log(`Gemini Live Session connected successfully for GT30 using model: ${liveModel}`);
       isConnecting = false;
 
-      if (clientWs.readyState === WebSocket.OPEN) {
-        clientWs.send(
-          JSON.stringify({
-            type: "connected",
-            model: liveModel,
-            voice: currentVoice,
-          })
-        );
-      }
+      safeSend({
+        type: "connected",
+        model: liveModel,
+        voice: currentVoice,
+      });
     } catch (err: any) {
       console.error("Error connecting to Gemini Live:", err);
-      if (clientWs.readyState === WebSocket.OPEN) {
-        clientWs.send(
-          JSON.stringify({
-            type: "error",
-            message: `Failed to initialize Gemini Live: ${err.message || err}`,
-          })
-        );
-      }
+      safeSend({
+        type: "error",
+        message: `Failed to initialize Gemini Live: ${err.message || err}`,
+      });
       isConnecting = false;
     }
   };
@@ -242,33 +276,40 @@ Keep ALL spoken voice responses ultra-fast, direct, and under 1-2 brief sentence
         await initGeminiLiveSession(msg.settings);
       } else if (msg.type === "audio") {
         if (session && msg.data) {
-          session.sendRealtimeInput({
-            audio: {
-              data: msg.data,
-              mimeType: "audio/pcm;rate=16000",
-            },
-          });
+          try {
+            session.sendRealtimeInput({
+              audio: {
+                data: msg.data,
+                mimeType: "audio/pcm;rate=16000",
+              },
+            });
+          } catch (e) {
+            console.warn("Failed to send audio chunk to Gemini Live session:", e);
+          }
         }
       } else if (msg.type === "text") {
         if (session && msg.text) {
-          session.sendRealtimeInput({
-            text: msg.text,
-          });
+          try {
+            session.sendRealtimeInput({
+              text: msg.text,
+            });
+          } catch (e) {
+            console.warn("Failed to send text to Gemini Live session:", e);
+          }
         }
       } else if (msg.type === "toolResponse") {
         if (session && msg.response) {
-          session.sendToolResponse(msg.response);
+          try {
+            session.sendToolResponse(msg.response);
+          } catch (e) {
+            console.warn("Failed to send tool response to Gemini Live session:", e);
+          }
         }
       } else if (msg.type === "interrupt") {
         // Handled directly via client stop playback
       } else if (msg.type === "updateConfig") {
         if (msg.settings && msg.settings.voice !== currentVoice) {
-          // Reconnect with new voice
-          if (session) {
-            try {
-              session.close();
-            } catch (e) {}
-          }
+          safeCloseSession();
           await initGeminiLiveSession(msg.settings);
         }
       }
@@ -279,16 +320,15 @@ Keep ALL spoken voice responses ultra-fast, direct, and under 1-2 brief sentence
 
   clientWs.on("close", () => {
     console.log("GT30 Client WebSocket disconnected");
-    if (session) {
-      try {
-        session.close();
-      } catch (e) {}
-    }
+    safeCloseSession();
   });
 });
 
 // Upgrade HTTP server to WebSocket server for /api/live-ws
 server.on("upgrade", (request, socket, head) => {
+  socket.on("error", (err) => {
+    console.warn("Upgrade socket error:", err);
+  });
   const pathname = new URL(request.url || "", `http://${request.headers.host}`).pathname;
   if (pathname === "/api/live-ws") {
     wss.handleUpgrade(request, socket, head, (ws) => {

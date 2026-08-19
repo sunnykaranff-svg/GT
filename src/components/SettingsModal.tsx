@@ -1,13 +1,14 @@
 import React from 'react';
 import { UserSettings, VoiceName, AuraTheme } from '../types';
 import { AURA_THEMES } from '../lib/themes';
-import { X, Volume2, Mic, Palette, Sparkles, Check, Cpu } from 'lucide-react';
+import { X, Volume2, Mic, Palette, Sparkles, Check, Cpu, Trash2 } from 'lucide-react';
 
 interface SettingsModalProps {
   isOpen: boolean;
   settings: UserSettings;
   onUpdateSettings: (newSettings: Partial<UserSettings>) => void;
   onClose: () => void;
+  onClearSession?: () => void;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -15,6 +16,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   settings,
   onUpdateSettings,
   onClose,
+  onClearSession,
 }) => {
   if (!isOpen) return null;
 
@@ -90,22 +92,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <span>Futuristic HUD Theme</span>
             </label>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               {Object.values(AURA_THEMES).map((t) => (
                 <button
                   key={t.id}
                   onClick={() => onUpdateSettings({ theme: t.id as AuraTheme })}
-                  className={`flex items-center space-x-2.5 p-2.5 rounded-xl border text-xs font-medium text-left transition ${
+                  style={{
+                    borderColor: settings.theme === t.id ? t.primary : 'rgba(255,255,255,0.08)',
+                    boxShadow: settings.theme === t.id ? `0 0 15px ${t.glow}` : 'none',
+                  }}
+                  className={`flex items-center space-x-2.5 p-3 rounded-xl border text-xs font-bold text-left transition-all ${
                     settings.theme === t.id
-                      ? 'bg-zinc-900/90 border-zinc-500 text-white shadow-md'
-                      : 'bg-zinc-900/30 border-zinc-800/80 text-zinc-400 hover:bg-zinc-900/60'
+                      ? 'bg-zinc-900 text-white'
+                      : 'bg-zinc-950/60 text-zinc-400 hover:bg-zinc-900/60 hover:text-zinc-200'
                   }`}
                 >
                   <span
-                    style={{ backgroundColor: t.primary, boxShadow: `0 0 8px ${t.primary}` }}
-                    className="w-3.5 h-3.5 rounded-full shadow-sm"
+                    style={{ backgroundColor: t.primary, boxShadow: `0 0 10px ${t.primary}` }}
+                    className="w-4 h-4 rounded-full shadow-sm shrink-0"
                   />
-                  <span>{t.name}</span>
+                  <span className="truncate">{t.name}</span>
                 </button>
               ))}
             </div>
@@ -146,6 +152,34 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </label>
             </div>
           </div>
+
+          {/* Session Management */}
+          {onClearSession && (
+            <div>
+              <label className="flex items-center space-x-2 text-xs font-mono font-bold text-zinc-400 uppercase tracking-wider mb-3">
+                <Trash2 className="w-4 h-4 text-red-400" />
+                <span>Session Management</span>
+              </label>
+
+              <div className="bg-red-950/20 border border-red-900/50 rounded-xl p-3.5 flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-mono font-bold text-xs text-zinc-200">Clear Session & Reset</p>
+                  <p className="text-[11px] text-zinc-400">Disconnects active session and clears transcripts & tool logs</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClearSession();
+                    onClose();
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-red-900/80 hover:bg-red-800 text-white font-mono text-xs font-bold transition-all shadow-md active:scale-95 flex items-center space-x-1.5 shrink-0"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Clear Session</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer */}

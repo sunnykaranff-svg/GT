@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">GT30 AI Voice Assistant</string>
+    <string name="title_activity_main">GT30 AI</string>
+    <string name="package_name">com.gt30.voiceassistant</string>
+    <string name="custom_url_scheme">com.gt30.voiceassistant</string>
+</resources>

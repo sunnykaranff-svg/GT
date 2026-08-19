@@ -39,8 +39,11 @@ export const SubtitlesOverlay: React.FC<SubtitlesOverlayProps> = ({
         className="fixed bottom-20 sm:bottom-24 left-1/2 -translate-x-1/2 z-30 w-full max-w-lg px-3 sm:px-4"
       >
         <div 
-          style={{ borderColor: themeConfig.primary + '50' }}
-          className="bg-black/95 border rounded-2xl shadow-[0_0_40px_rgba(0,0,0,0.9)] backdrop-blur-3xl flex flex-col max-h-56 sm:max-h-72 overflow-hidden relative"
+          style={{ 
+            borderColor: themeConfig.primary + '70',
+            boxShadow: `0 0 35px ${themeConfig.primary}30, inset 0 0 20px rgba(0,0,0,0.8)`
+          }}
+          className="bg-black/95 border rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.9)] backdrop-blur-3xl flex flex-col max-h-56 sm:max-h-72 overflow-hidden relative"
         >
           <div className="absolute inset-0 scanlines opacity-20 pointer-events-none" />
 

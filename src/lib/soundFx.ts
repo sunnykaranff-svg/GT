@@ -90,6 +90,32 @@ class SoundEffects {
     osc.stop(now + 0.06);
   }
 
+  public playSassyLaugh() {
+    if (!this.enabled) return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    const notes = [600, 850, 720, 950, 880];
+    notes.forEach((freq, i) => {
+      const noteTime = this.ctx!.currentTime + i * 0.07;
+      const osc = this.ctx!.createOscillator();
+      const gain = this.ctx!.createGain();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, noteTime);
+      osc.frequency.exponentialRampToValueAtTime(freq + 100, noteTime + 0.06);
+
+      gain.gain.setValueAtTime(0.08, noteTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, noteTime + 0.07);
+
+      osc.connect(gain);
+      gain.connect(this.ctx!.destination);
+
+      osc.start(noteTime);
+      osc.stop(noteTime + 0.07);
+    });
+  }
+
   public playSparkle() {
     if (!this.enabled) return;
     this.initCtx();

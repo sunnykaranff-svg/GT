@@ -73,7 +73,13 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
       </div>
 
       {/* Center: Live Telemetry Bar (Desktop & Tablet) */}
-      <div className="hidden md:flex items-center space-x-3 px-3 py-1 rounded-full bg-zinc-900/80 border border-zinc-800 text-[11px] font-mono text-zinc-300 shadow-inner">
+      <div className="hidden md:flex items-center space-x-3 px-3.5 py-1.5 rounded-full bg-zinc-950/90 border border-zinc-800 text-[11px] font-mono text-zinc-300 shadow-inner">
+        {/* Animated mini audio waveform meter */}
+        <div className="flex items-center space-x-0.5 px-1 py-0.5">
+          <span className="w-1 h-3 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="w-1 h-4 rounded-full bg-cyan-400 animate-pulse delay-75" />
+          <span className="w-1 h-2.5 rounded-full bg-pink-400 animate-pulse delay-150" />
+        </div>
         <div className="flex items-center space-x-1 text-emerald-400">
           <Wifi className="w-3 h-3" />
           <span>{ping}ms</span>

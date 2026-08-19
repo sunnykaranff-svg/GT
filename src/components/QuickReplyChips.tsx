@@ -42,16 +42,22 @@ export const QuickReplyChips: React.FC<QuickReplyChipsProps> = ({
         {QUICK_REPLIES.map((chip, idx) => (
           <motion.button
             key={idx}
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.95 }}
+            whileHover={{ scale: 1.06, y: -2 }}
+            whileTap={{ scale: 0.94 }}
             onClick={() => handleChipClick(chip.text)}
             style={{
-              borderColor: isConnected ? themeConfig.primary + '50' : 'rgba(255,255,255,0.1)',
+              borderColor: isConnected ? themeConfig.primary + '70' : 'rgba(255,255,255,0.12)',
+              boxShadow: isConnected ? `0 0 15px ${themeConfig.primary}25` : 'none',
             }}
-            className="px-3 py-1.5 rounded-full bg-zinc-950/90 border text-zinc-200 hover:text-white hover:bg-zinc-900 transition font-mono font-semibold text-[11px] whitespace-nowrap shadow-md flex items-center space-x-1.5 shrink-0 group"
+            className="px-3 py-1.5 rounded-full bg-zinc-950/90 border text-zinc-200 hover:text-white hover:bg-zinc-900 transition font-mono font-bold text-[11px] whitespace-nowrap shadow-md flex items-center space-x-1.5 shrink-0 group relative overflow-hidden"
           >
+            {/* Shimmer sweep effect on chip hover */}
+            <div 
+              style={{ backgroundColor: themeConfig.primary }}
+              className="absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity pointer-events-none"
+            />
             <span>{chip.label}</span>
-            <Send className="w-2.5 h-2.5 text-pink-400 opacity-60 group-hover:opacity-100 transition" />
+            <Send className="w-2.5 h-2.5 text-pink-400 opacity-60 group-hover:opacity-100 transition-opacity" />
           </motion.button>
         ))}
       </div>

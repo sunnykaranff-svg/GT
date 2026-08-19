@@ -12,7 +12,8 @@ import { SubtitlesOverlay } from './components/SubtitlesOverlay';
 import { SettingsModal } from './components/SettingsModal';
 import { GTCommandsPanel } from './components/GTCommandsPanel';
 import { QuickReplyChips } from './components/QuickReplyChips';
-import { AlertTriangle, X, Terminal, Cpu } from 'lucide-react';
+import { HUDTelemetry } from './components/HUDTelemetry';
+import { AlertTriangle, X, Terminal, Cpu, Flame, Heart, Smile, Sparkles, Zap } from 'lucide-react';
 import { User, onAuthStateChanged } from 'firebase/auth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType, testFirestoreConnection } from './lib/firebase';
@@ -187,6 +188,16 @@ export default function App() {
     }
   };
 
+  const handleClearSession = () => {
+    sfx.playDeactivate();
+    if (sessionRef.current) {
+      sessionRef.current.disconnect();
+    }
+    setTranscripts([]);
+    setToolCalls([]);
+    setErrorMessage(null);
+  };
+
   const handleToggleMute = () => {
     if (!sessionRef.current) return;
     sfx.playClick();
@@ -229,15 +240,18 @@ export default function App() {
   return (
     <div className={`relative h-screen h-[100dvh] max-h-[100dvh] w-full bg-black text-zinc-100 flex flex-col justify-between overflow-hidden select-none font-sans`}>
       {/* Background Cyber Grid & Holographic Scanlines */}
-      <div className="fixed inset-0 cyber-grid opacity-20 pointer-events-none z-0" />
-      <div className="fixed inset-0 scanlines opacity-15 pointer-events-none z-0" />
+      <div className="fixed inset-0 cyber-grid opacity-25 pointer-events-none z-0" />
+      <div className="fixed inset-0 scanlines opacity-20 pointer-events-none z-0" />
 
-      {/* Dynamic Background Radial Glow */}
+      {/* Cyber Perspective Grid Floor on bottom */}
+      <div className="fixed inset-x-0 bottom-0 h-1/2 cyber-grid-perspective opacity-20 pointer-events-none z-0" />
+
+      {/* Dynamic Background Radial Aurora Glow */}
       <div
         style={{
-          background: `radial-gradient(circle at 50% 45%, ${themeConfig.primary}25 0%, transparent 70%)`,
+          background: `radial-gradient(circle at 50% 45%, ${themeConfig.primary}30 0%, ${themeConfig.secondary}15 45%, transparent 75%)`,
         }}
-        className="fixed inset-0 pointer-events-none z-0 transition-all duration-700"
+        className="fixed inset-0 pointer-events-none z-0 transition-all duration-700 animate-pulse-slow"
       />
 
       {/* Startup JARVIS Boot Sequence Overlay */}
@@ -282,22 +296,43 @@ export default function App() {
 
       {/* Error Toast Banner */}
       {errorMessage && (
-        <div className="fixed top-14 inset-x-3 z-40 max-w-md mx-auto bg-red-950/95 border border-red-800 text-red-200 px-3.5 py-2.5 rounded-xl shadow-2xl backdrop-blur-2xl flex items-center justify-between text-xs font-mono">
+        <div className="fixed top-14 inset-x-3 z-40 max-w-md mx-auto bg-red-950/95 border border-red-800 text-red-200 px-3.5 py-2.5 rounded-xl shadow-2xl backdrop-blur-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs font-mono">
           <div className="flex items-center space-x-2">
             <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
             <span>{errorMessage}</span>
           </div>
-          <button
-            onClick={() => setErrorMessage(null)}
-            className="p-1 rounded hover:bg-red-900 text-red-300"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center space-x-2 self-end sm:self-auto shrink-0">
+            <button
+              onClick={() => {
+                setErrorMessage(null);
+                handleTogglePower();
+              }}
+              className="px-2.5 py-1 rounded bg-red-800 hover:bg-red-700 text-white font-bold transition-colors"
+            >
+              Retry
+            </button>
+            <button
+              onClick={() => setErrorMessage(null)}
+              className="p-1 rounded hover:bg-red-900 text-red-300"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 
-      {/* Main Content Area: Visual Core */}
-      <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center w-full max-w-3xl mx-auto px-3 sm:px-4 py-1 sm:py-2 overflow-hidden">
+      {/* Main Content Area: Visual Core & HUD Telemetry */}
+      <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center w-full max-w-5xl mx-auto px-3 sm:px-4 py-1 sm:py-2 overflow-hidden">
+        {/* Desktop Side Gauges & Mood Telemetry */}
+        <HUDTelemetry
+          state={sessionState}
+          theme={settings.theme}
+          micVolume={micVolume}
+          speakerVolume={speakerVolume}
+          expression={expression}
+          onSelectExpression={(exp) => setExpression(exp)}
+        />
+
         <VisualizerCore
           state={sessionState}
           theme={settings.theme}
@@ -306,6 +341,63 @@ export default function App() {
           expression={expression}
           onPowerClick={handleTogglePower}
         />
+
+        {/* Mobile-Only Quick Expression Mood Toolbar */}
+        <div className="lg:hidden flex items-center space-x-2 mt-1 px-3 py-1 rounded-full bg-black/80 border border-zinc-800/80 backdrop-blur-xl shadow-lg z-20">
+          <span className="text-[9px] font-mono text-zinc-500 font-bold uppercase tracking-wider">Mood:</span>
+          <button
+            onClick={() => {
+              sfx.playSassyLaugh();
+              setExpression('sassy_pulse');
+              setTimeout(() => setExpression('normal'), 4000);
+            }}
+            className={`p-1.5 rounded-lg border text-xs transition ${
+              expression === 'sassy_pulse' ? 'bg-red-950 border-red-500 text-red-300' : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+            }`}
+            title="Sassy Flame"
+          >
+            <Flame className="w-3.5 h-3.5 text-red-500" />
+          </button>
+          <button
+            onClick={() => {
+              sfx.playSparkle();
+              setExpression('heart_beat');
+              setTimeout(() => setExpression('normal'), 4000);
+            }}
+            className={`p-1.5 rounded-lg border text-xs transition ${
+              expression === 'heart_beat' ? 'bg-pink-950 border-pink-500 text-pink-300' : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+            }`}
+            title="Love Heart"
+          >
+            <Heart className="w-3.5 h-3.5 text-pink-500 fill-pink-500" />
+          </button>
+          <button
+            onClick={() => {
+              sfx.playClick();
+              setExpression('flirty_wink');
+              setTimeout(() => setExpression('normal'), 4000);
+            }}
+            className={`p-1.5 rounded-lg border text-xs transition ${
+              expression === 'flirty_wink' ? 'bg-purple-950 border-purple-500 text-purple-300' : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+            }`}
+            title="Flirty Wink"
+          >
+            <Smile className="w-3.5 h-3.5 text-purple-400" />
+          </button>
+          <button
+            onClick={() => {
+              sfx.playSparkle();
+              setExpression('sparkle_burst');
+              setTimeout(() => setExpression('normal'), 4000);
+            }}
+            className={`p-1.5 rounded-lg border text-xs transition ${
+              expression === 'sparkle_burst' ? 'bg-amber-950 border-amber-500 text-amber-300' : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+            }`}
+            title="Starlight Burst"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+          </button>
+        </div>
       </main>
 
       {/* Floating Tool Executions Toast Overlay */}
@@ -330,6 +422,7 @@ export default function App() {
         settings={settings}
         onUpdateSettings={handleUpdateSettings}
         onClose={() => setShowSettings(false)}
+        onClearSession={handleClearSession}
       />
 
       {/* GT Voice Triggers & Supported Commands Floating Panel */}
@@ -341,6 +434,7 @@ export default function App() {
         onSendCommand={(cmdText) => {
           handleQuickReplyPrompt(cmdText);
         }}
+        onClearSession={handleClearSession}
       />
 
       {/* Quick Reply & Quick Action Response Chips Bar */}

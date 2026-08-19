@@ -7,46 +7,57 @@
       to bottom,
       rgba(255, 255, 255, 0),
       rgba(255, 255, 255, 0) 50%,
-      rgba(0, 0, 0, 0.3) 50%,
-      rgba(0, 0, 0, 0.3)
+      rgba(0, 0, 0, 0.4) 50%,
+      rgba(0, 0, 0, 0.4)
     );
     background-size: 100% 4px;
   }
 
   /* Cyberpunk Grid Background */
   .cyber-grid {
-    background-size: 32px 32px;
+    background-size: 28px 28px;
     background-image: 
-      linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  }
+
+  /* Cyber Perspective Grid Floor */
+  .cyber-grid-perspective {
+    background-image: 
+      linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: 40px 40px;
+    transform: perspective(600px) rotateX(60deg);
+    transform-origin: center bottom;
   }
 
   /* Glassmorphism Ultra */
   .glass-hud {
-    background: rgba(10, 10, 15, 0.65);
-    backdrop-filter: blur(16px) saturate(180%);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(10, 10, 18, 0.75);
+    backdrop-filter: blur(20px) saturate(200%);
+    -webkit-backdrop-filter: blur(20px) saturate(200%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
   }
 
   /* Glow Utilities */
   .neon-glow-pink {
-    box-shadow: 0 0 25px rgba(255, 0, 127, 0.5), inset 0 0 15px rgba(255, 0, 127, 0.3);
+    box-shadow: 0 0 35px rgba(255, 0, 127, 0.6), inset 0 0 15px rgba(255, 0, 127, 0.3);
   }
 
   .neon-text-pink {
-    text-shadow: 0 0 10px rgba(255, 0, 127, 0.8), 0 0 20px rgba(255, 0, 127, 0.4);
+    text-shadow: 0 0 12px rgba(255, 0, 127, 0.9), 0 0 24px rgba(255, 0, 127, 0.5);
   }
 
   .neon-text-gold {
-    text-shadow: 0 0 10px rgba(245, 158, 11, 0.8), 0 0 20px rgba(245, 158, 11, 0.4);
+    text-shadow: 0 0 12px rgba(245, 158, 11, 0.9), 0 0 24px rgba(245, 158, 11, 0.5);
   }
 
   .neon-text-cyan {
-    text-shadow: 0 0 10px rgba(0, 240, 255, 0.8), 0 0 20px rgba(0, 240, 255, 0.4);
+    text-shadow: 0 0 12px rgba(0, 240, 255, 0.9), 0 0 24px rgba(0, 240, 255, 0.5);
   }
 }
 
+/* Dynamic Keyframes for High-Energy Visuals */
 @keyframes radar-sweep {
   from {
     transform: rotate(0deg);
@@ -56,23 +67,89 @@
   }
 }
 
+@keyframes spin-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
 @keyframes pulse-slow {
   0%, 100% {
-    opacity: 0.4;
+    opacity: 0.35;
     transform: scale(1);
   }
   50% {
-    opacity: 0.8;
+    opacity: 0.85;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes magnetic-float {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-8px) scale(1.02);
+  }
+}
+
+@keyframes energy-orb-breathe {
+  0%, 100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
     transform: scale(1.05);
+    filter: brightness(1.2);
+  }
+}
+
+@keyframes aurora-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes plasma-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }
 
 .animate-radar {
-  animation: radar-sweep 6s linear infinite;
+  animation: radar-sweep 5s linear infinite;
+}
+
+.animate-spin-reverse {
+  animation: spin-reverse 8s linear infinite;
 }
 
 .animate-pulse-slow {
   animation: pulse-slow 3s ease-in-out infinite;
+}
+
+.animate-magnetic-float {
+  animation: magnetic-float 4s ease-in-out infinite;
+}
+
+.animate-energy-orb {
+  animation: energy-orb-breathe 2.5s ease-in-out infinite;
+}
+
+.animate-plasma-spin {
+  animation: plasma-rotate 3s linear infinite;
 }
 
 /* Custom Scrollbar for HUD elements */
@@ -81,12 +158,12 @@
   height: 4px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.3);
+  background: rgba(0, 0, 0, 0.4);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.2);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 0, 127, 0.5);
+  background: rgba(255, 0, 127, 0.7);
 }
